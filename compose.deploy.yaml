@@ -1,0 +1,73 @@
+services:
+  product-service:
+    image: techitrack/ecom-product-service:1.0
+    environment:
+      DB_URL: jdbc:h2:file:/app/data/products;DB_CLOSE_ON_EXIT=FALSE
+      DB_USERNAME: sa
+      DB_PASSWORD: ""
+    volumes:
+      - product-data:/app/data
+    restart: unless-stopped
+
+  customer-service:
+    image: techitrack/ecom-customer-service:1.0
+    environment:
+      DB_URL: jdbc:h2:file:/app/data/customers;DB_CLOSE_ON_EXIT=FALSE
+      DB_USERNAME: sa
+      DB_PASSWORD: ""
+    volumes:
+      - customer-data:/app/data
+    restart: unless-stopped
+
+  order-service:
+    image: techitrack/ecom-order-service:1.0
+    environment:
+      DB_URL: jdbc:h2:file:/app/data/orders;DB_CLOSE_ON_EXIT=FALSE
+      DB_USERNAME: sa
+      DB_PASSWORD: ""
+      PRODUCT_SERVICE_URL: http://product-service:8081
+      CUSTOMER_SERVICE_URL: http://customer-service:8080
+    volumes:
+      - order-data:/app/data
+    depends_on:
+      - product-service
+      - customer-service
+    restart: unless-stopped
+
+  payment-service:
+    image: techitrack/ecom-payment-service:1.0
+    environment:
+      DB_URL: jdbc:h2:file:/app/data/payments;DB_CLOSE_ON_EXIT=FALSE
+      DB_USERNAME: sa
+      DB_PASSWORD: ""
+      ORDER_SERVICE_URL: http://order-service:8082
+    volumes:
+      - payment-data:/app/data
+    depends_on:
+      - order-service
+    restart: unless-stopped
+
+  api-gateway:
+    image: techitrack/ecom-api-gateway:1.0
+    ports:
+      - "8080:8080"
+    depends_on:
+      - product-service
+      - customer-service
+      - order-service
+      - payment-service
+    restart: unless-stopped
+
+  ecom-frontend:
+    image: techitrack/ecom-frontend:1.0
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+volumes:
+  product-data:
+  customer-data:
+  order-data:
+  payment-data:
